@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced GMM Sandbox - Advanced Gaussian Mixture Model Explorer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjs@11.11.0/lib/browser/math.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            padding: 30px;
+            margin: 15px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #1e293b;
+            margin-bottom: 30px;
+            font-size: 2.8em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .control-panel {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            padding: 25px;
+            border-radius: 16px;
+            border: 2px solid #cbd5e1;
+            margin-bottom: 25px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 120px;
+        }
+        
+        label {
+            font-weight: 700;
+            color: #475569;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        
+        input, select, button {
+            padding: 12px 16px;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            background: white;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #3b82f6, #1e40af);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            transition: all 0.2s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(59, 130, 246, 0.4);
+        }
+        
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        
+        .chart-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+        }
+        
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .chart-title::before {
+            content: '';
+            width: 4px;
+            height: 25px;
+            background: linear-gradient(135deg, #3b82f6, #1e40af);
+            border-radius: 2px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin-bottom: 15px;
+        }
+        
+        .large-chart {
+            height: 450px;
+        }
+        
+        .parameter-evolution-container {
+            grid-column: 1 / -1;
+            height: 300px;
+        }
+        
+        .parameter-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .param-card {
+            background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 6px solid #3b82f6;
+            transition: all 0.2s ease;
+        }
+        
+        .param-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15);
+        }
+        
+        .param-title {
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 10px;
+            font-size: 1em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .param-value {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #3b82f6;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .param-change {
+            font-size: 0.8em;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+        
+        .param-change.positive {
+            color: #10b981;
+        }
+        
+        .param-change.negative {
+            color: #ef4444;
+        }
+        
+        .param-change.neutral {
+            color: #6b7280;
+        }
+        
+        .responsibility-heatmap {
+            grid-column: 1 / -1;
+            margin-top: 25px;
+        }
+        
+        .heatmap-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .heatmap-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        
+        .heatmap-table th {
+            background: linear-gradient(135deg, #3b82f6, #1e40af);
+            color: white;
+            padding: 12px 8px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.85em;
+        }
+        
+        .heatmap-table td {
+            padding: 10px 8px;
+            text-align: center;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        
+        .heatmap-cell {
+            border-radius: 6px;
+            padding: 8px;
+            color: white;
+            font-weight: 700;
+        }
+        
+        .iteration-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        
+        .iteration-info {
+            background: linear-gradient(135deg, #1e293b, #334155);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1.1em;
+            text-align: center;
+            min-width: 200px;
+        }
+        
+        .animation-controls {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            margin: 20px 0;
+        }
+        
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .speed-slider {
+            flex-grow: 1;
+            height: 8px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .speed-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(59, 130, 246, 0.3);
+        }
+        
+        .math-display {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 20px;
+            border-left: 6px solid #3b82f6;
+        }
+        
+        .convergence-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        
+        .converged {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+        
+        .converging {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+        }
+        
+        .not-converged {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .tooltip {
+            position: absolute;
+            background: rgba(30, 41, 59, 0.95);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+        
+        .data-point {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .data-point:hover {
+            stroke-width: 3;
+            stroke: #1e293b;
+        }
+        
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .parameter-cards {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                padding: 20px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .control-group {
+                min-width: auto;
+            }
+            
+            h1 {
+                font-size: 2.2em;
+            }
+            
+            .chart-container {
+                height: 280px;
+            }
+        }
+        
+        /* Enhanced animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .chart-card {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .param-card {
+            animation: bounceIn 0.8s ease-out;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #3b82f6, #1e40af);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Enhanced GMM Sandbox</h1>
+        
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <div class="controls">
+                <div class="control-group">
+                    <label>📊 Data Points</label>
+                    <input type="text" id="dataInput" value="1.2, 2.1, 1.8, 2.5, 5.1, 5.8, 6.2, 5.5" placeholder="Comma-separated values">
+                </div>
+                <div class="control-group">
+                    <label>🎯 Components</label>
+                    <select id="numComponents">
+                        <option value="1">1</option>
+                        <option value="2" selected>2</option>
+                        <option value="3">3</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>🔄 Max Iterations</label>
+                    <input type="number" id="maxIterations" value="25" min="5" max="100">
+                </div>
+                <div class="control-group">
+                    <label>⚡ Threshold</label>
+                    <input type="number" id="threshold" value="1e-6" step="1e-6" min="1e-10">
+                </div>
+                <button onclick="generateSampleData()">🎲 Generate Data</button>
+                <button onclick="parseData()">📝 Update Data</button>
+            </div>
+        </div>
+
+        <!-- Animation Controls -->
+        <div class="animation-controls">
+            <div class="iteration-controls">
+                <button onclick="runEMAlgorithm()" id="runBtn">▶️ Run EM</button>
+                <button onclick="stepEM()" id="stepBtn">⏯️ Next Step</button>
+                <button onclick="resetEM()" id="resetBtn">🔄 Reset</button>
+                <button onclick="toggleAnimation()" id="animateBtn">🎬 Animate</button>
+            </div>
+            <div class="iteration-info" id="iterationInfo">
+                Ready to start EM algorithm
+            </div>
+            <div class="speed-control">
+                <label>Animation Speed (per iteration):</label>
+                <input type="range" class="speed-slider" id="speedSlider" min="500" max="10000" value="3000" oninput="updateAnimationSpeed()">
+                <span id="speedDisplay">3.0s</span>
+                <div style="font-size: 0.8em; color: #64748b; margin-top: 5px;">
+                    💡 For 20 iterations: <span id="totalTimeDisplay">~1 minute</span> total
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Main Data Visualization -->
+            <div class="chart-card">
+                <div class="chart-title">📊 Data Distribution & GMM Fit</div>
+                <div class="chart-container large-chart">
+                    <canvas id="mainChart"></canvas>
+                </div>
+                <div class="convergence-indicator" id="convergenceStatus">
+                    <span>🔍 Algorithm Status: Ready</span>
+                </div>
+            </div>
+
+            <!-- Real-time Log-Likelihood -->
+            <div class="chart-card">
+                <div class="chart-title">📈 Convergence Analysis</div>
+                <div class="chart-container">
+                    <canvas id="convergenceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Parameter Evolution Chart -->
+            <div class="chart-card">
+                <div class="chart-title">⚙️ Parameter Evolution</div>
+                <div class="chart-container parameter-evolution-container">
+                    <canvas id="parameterChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Component Assignment Confidence -->
+            <div class="chart-card">
+                <div class="chart-title">🎯 Assignment Confidence</div>
+                <div class="chart-container">
+                    <canvas id="confidenceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Parameter Cards -->
+        <div class="parameter-cards" id="parameterCards">
+            <!-- Dynamic parameter cards will be inserted here -->
+        </div>
+
+        <!-- Responsibility Heatmap -->
+        <div class="chart-card responsibility-heatmap">
+            <div class="chart-title">🔥 Responsibility Matrix Heatmap</div>
+            <div class="heatmap-container">
+                <table class="heatmap-table" id="responsibilityTable">
+                    <thead>
+                        <tr>
+                            <th>Data Point</th>
+                            <th>Value</th>
+                            <th>Component 1</th>
+                            <th>Component 2</th>
+                            <th>Most Likely</th>
+                        </tr>
+                    </thead>
+                    <tbody id="responsibilityBody">
+                        <tr><td colspan="5" style="text-align: center; padding: 20px; color: #64748b;">Run EM algorithm to see responsibility matrix</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mathematical Analysis -->
+        <div class="chart-card">
+            <div class="chart-title">🧮 Mathematical Analysis</div>
+            <div class="math-display" id="mathAnalysis">
+                <div><strong>📊 Current Iteration Mathematics:</strong></div>
+                <div id="mathContent">Run EM algorithm to see mathematical analysis</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let data = [];
+        let numComponents = 2;
+        let emState = null;
+        let charts = {};
+        let animationSpeed = 3000;
+        let isAnimating = false;
+        let animationInterval = null;
+
+        // Color palette for components
+        const componentColors = [
+            { bg: 'rgba(59, 130, 246, 0.7)', border: 'rgba(59, 130, 246, 1)', name: 'Component 1' },
+            { bg: 'rgba(239, 68, 68, 0.7)', border: 'rgba(239, 68, 68, 1)', name: 'Component 2' },
+            { bg: 'rgba(16, 185, 129, 0.7)', border: 'rgba(16, 185, 129, 1)', name: 'Component 3' }
+        ];
+
+        // Initialize all charts
+        function initializeCharts() {
+            const ctx1 = document.getElementById('mainChart').getContext('2d');
+            charts.mainChart = new Chart(ctx1, {
+                type: 'line',
+                data: { datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: 'Data Distribution & GMM Fit', font: { size: 16, weight: 'bold' } },
+                        legend: { 
+                            position: 'top', 
+                            labels: { 
+                                usePointStyle: true,
+                                padding: 15,
+                                font: { size: 12 }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            title: { display: true, text: 'Value', font: { size: 14 } },
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        },
+                        y: { 
+                            title: { display: true, text: 'Probability Density', font: { size: 14 } },
+                            beginAtZero: true,
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        }
+                    },
+                    interaction: { intersect: false, mode: 'index' },
+                    elements: { 
+                        point: { radius: 0, hoverRadius: 4 },
+                        line: { tension: 0.2 }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('convergenceChart').getContext('2d');
+            charts.convergenceChart = new Chart(ctx2, {
+                type: 'line',
+                data: { datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: 'Log-Likelihood Convergence', font: { size: 16 } },
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { 
+                            type: 'linear',
+                            position: 'bottom',
+                            title: { display: true, text: 'Iteration', font: { size: 14 } },
+                            min: 0,
+                            ticks: {
+                                stepSize: 1,
+                                callback: function(value) {
+                                    return Number.isInteger(value) ? value : '';
+                                }
+                            }
+                        },
+                        y: { 
+                            title: { display: true, text: 'Log-Likelihood', font: { size: 14 } },
+                            beginAtZero: false
+                        }
+                    },
+                    elements: { point: { radius: 4 }, line: { tension: 0.1 } },
+                    interaction: { intersect: false, mode: 'index' }
+                }
+            });
+
+            const ctx3 = document.getElementById('parameterChart').getContext('2d');
+            charts.parameterChart = new Chart(ctx3, {
+                type: 'line',
+                data: { datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: 'Parameter Evolution Over Iterations', font: { size: 16 } },
+                        legend: { position: 'top', labels: { usePointStyle: true } }
+                    },
+                    scales: {
+                        x: { 
+                            type: 'linear',
+                            position: 'bottom',
+                            title: { display: true, text: 'Iteration', font: { size: 14 } },
+                            min: 0,
+                            ticks: {
+                                stepSize: 1,
+                                callback: function(value) {
+                                    return Number.isInteger(value) ? value : '';
+                                }
+                            }
+                        },
+                        y: { 
+                            title: { display: true, text: 'Parameter Value', font: { size: 14 } },
+                            beginAtZero: false
+                        }
+                    },
+                    elements: { point: { radius: 3 }, line: { tension: 0.1 } }
+                }
+            });
+
+            const ctx4 = document.getElementById('confidenceChart').getContext('2d');
+            charts.confidenceChart = new Chart(ctx4, {
+                type: 'scatter',
+                data: { datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: 'Data Points by Assignment Confidence', font: { size: 16 } },
+                        legend: { position: 'top', labels: { usePointStyle: true } }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Data Value', font: { size: 14 } } },
+                        y: { title: { display: true, text: 'Assignment Confidence', font: { size: 14 } }, min: 0, max: 1 }
+                    },
+                    elements: { point: { radius: 8, hoverRadius: 12 } }
+                }
+            });
+        }
+
+        // Mathematical functions
+        function gaussianPDF(x, mu, sigma2) {
+            return Math.exp(-0.5 * Math.pow(x - mu, 2) / sigma2) / Math.sqrt(2 * Math.PI * sigma2);
+        }
+
+        function logLikelihood(data, params) {
+            let ll = 0;
+            for (let x of data) {
+                let sum = 0;
+                for (let k = 0; k < params.length; k++) {
+                    sum += params[k].pi * gaussianPDF(x, params[k].mu, params[k].sigma2);
+                }
+                ll += Math.log(Math.max(sum, 1e-10)); // Avoid log(0)
+            }
+            return ll;
+        }
+
+        function calculateScore(data, params) {
+            const n = data.length;
+            const K = params.length;
+            let score = { pi: [], mu: [], sigma2: [] };
+            
+            for (let k = 0; k < K; k++) {
+                score.pi[k] = 0;
+                score.mu[k] = 0;
+                score.sigma2[k] = 0;
+                
+                for (let i = 0; i < n; i++) {
+                    const x = data[i];
+                    let denominator = 0;
+                    for (let j = 0; j < K; j++) {
+                        denominator += params[j].pi * gaussianPDF(x, params[j].mu, params[j].sigma2);
+                    }
+                    
+                    const responsibility = (params[k].pi * gaussianPDF(x, params[k].mu, params[k].sigma2)) / Math.max(denominator, 1e-10);
+                    
+                    score.mu[k] += responsibility * (x - params[k].mu) / params[k].sigma2;
+                    score.sigma2[k] += responsibility * (-0.5 / params[k].sigma2 + 0.5 * Math.pow(x - params[k].mu, 2) / Math.pow(params[k].sigma2, 2));
+                }
+            }
+            
+            return score;
+        }
+
+        // Data handling
+        function parseData() {
+            const input = document.getElementById('dataInput').value;
+            data = input.split(',').map(x => parseFloat(x.trim())).filter(x => !isNaN(x));
+            numComponents = parseInt(document.getElementById('numComponents').value);
+            
+            // Reset responsibility table headers for new component count
+            const thead = document.querySelector('#responsibilityTable thead tr');
+            let headerHtml = '<th>Data Point</th><th>Value</th>';
+            for (let k = 0; k < numComponents; k++) {
+                headerHtml += `<th>Component ${k+1}</th>`;
+            }
+            headerHtml += '<th>Most Likely</th>';
+            thead.innerHTML = headerHtml;
+            
+            // Reset responsibility table body
+            const responsibilityColspan = numComponents + 3;
+            document.getElementById('responsibilityBody').innerHTML = `<tr><td colspan="${responsibilityColspan}" style="text-align: center; padding: 20px; color: #64748b;">Run EM algorithm to see responsibility matrix</td></tr>`;
+            
+            updateDataVisualization();
+        }
+
+        function generateSampleData() {
+            const samples = [];
+            const numSamples = 30;
+            
+            if (numComponents === 1) {
+                for (let i = 0; i < numSamples; i++) {
+                    samples.push(4 + Math.random() * 2 - 1);
+                }
+            } else if (numComponents === 2) {
+                for (let i = 0; i < numSamples; i++) {
+                    if (i < numSamples/2) {
+                        samples.push(2 + (Math.random() - 0.5) * 1.5);
+                    } else {
+                        samples.push(6 + (Math.random() - 0.5) * 1.5);
+                    }
+                }
+            } else {
+                for (let i = 0; i < numSamples; i++) {
+                    if (i < numSamples/3) {
+                        samples.push(1.5 + (Math.random() - 0.5) * 1);
+                    } else if (i < 2*numSamples/3) {
+                        samples.push(4 + (Math.random() - 0.5) * 1);
+                    } else {
+                        samples.push(7 + (Math.random() - 0.5) * 1);
+                    }
+                }
+            }
+            
+            document.getElementById('dataInput').value = samples.map(x => x.toFixed(2)).join(', ');
+            parseData();
+        }
+
+        function updateDataVisualization() {
+            if (data.length === 0) return;
+            
+            // Create histogram with better binning
+            const bins = Math.min(20, Math.max(8, Math.floor(data.length / 3)));
+            const min = Math.min(...data) - 0.3;
+            const max = Math.max(...data) + 0.3;
+            const binWidth = (max - min) / bins;
+            const histogram = Array(bins).fill(0);
+            
+            data.forEach(x => {
+                const binIndex = Math.min(Math.floor((x - min) / binWidth), bins - 1);
+                histogram[binIndex]++;
+            });
+            
+            const histogramData = histogram.map((count, i) => ({
+                x: min + (i + 0.5) * binWidth,
+                y: count / (data.length * binWidth)
+            }));
+            
+            // Find maximum histogram height for better data point positioning
+            const maxHistHeight = Math.max(...histogram.map(count => count / (data.length * binWidth)));
+            
+            charts.mainChart.data.datasets = [{
+                label: 'Data Histogram',
+                data: histogramData,
+                backgroundColor: 'rgba(148, 163, 184, 0.4)',
+                borderColor: 'rgba(148, 163, 184, 0.8)',
+                borderWidth: 1,
+                type: 'bar',
+                order: 4,
+                barPercentage: 0.9
+            }, {
+                label: 'Data Points',
+                data: data.map(x => ({ x, y: -maxHistHeight * 0.08 })), // Position below x-axis
+                backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                borderColor: 'rgba(255, 255, 255, 1)',
+                borderWidth: 2,
+                type: 'scatter',
+                pointRadius: 6,
+                pointHoverRadius: 10,
+                order: 1
+            }];
+            
+            charts.mainChart.update('none');
+        }
+
+        // EM Algorithm Implementation
+        function initializeEM() {
+            if (data.length === 0) {
+                alert('Please input some data first!');
+                return null;
+            }
+            
+            const min = Math.min(...data);
+            const max = Math.max(...data);
+            const range = max - min;
+            
+            emState = {
+                iteration: 0,
+                converged: false,
+                logLikelihoods: [],
+                params: [],
+                responsibilities: [],
+                paramHistory: { pi: [], mu: [], sigma2: [] },
+                scores: [],
+                previousParams: []
+            };
+            
+            // Better initialization strategy
+            for (let k = 0; k < numComponents; k++) {
+                const mu = min + (range / (numComponents + 1)) * (k + 1) + (Math.random() - 0.5) * range * 0.1;
+                emState.params.push({
+                    pi: 1.0 / numComponents,
+                    mu: mu,
+                    sigma2: Math.max(0.1, range * range / (numComponents * 4))
+                });
+            }
+            
+            // Initialize parameter history
+            for (let k = 0; k < numComponents; k++) {
+                emState.paramHistory.pi[k] = [emState.params[k].pi];
+                emState.paramHistory.mu[k] = [emState.params[k].mu];
+                emState.paramHistory.sigma2[k] = [emState.params[k].sigma2];
+            }
+            
+            // Initialize with first log-likelihood
+            const initialLL = logLikelihood(data, emState.params);
+            emState.logLikelihoods.push(initialLL);
+            
+            updateParameterCards();
+            updateParameterEvolution();
+            updateIterationInfo();
+            
+            return emState;
+        }
+
+        function eStep() {
+            const n = data.length;
+            const K = numComponents;
+            emState.responsibilities = Array(n).fill(0).map(() => Array(K).fill(0));
+            
+            for (let i = 0; i < n; i++) {
+                const x = data[i];
+                let denominator = 0;
+                
+                for (let k = 0; k < K; k++) {
+                    denominator += emState.params[k].pi * gaussianPDF(x, emState.params[k].mu, emState.params[k].sigma2);
+                }
+                
+                for (let k = 0; k < K; k++) {
+                    if (denominator > 1e-10) {
+                        emState.responsibilities[i][k] = (emState.params[k].pi * gaussianPDF(x, emState.params[k].mu, emState.params[k].sigma2)) / denominator;
+                    } else {
+                        emState.responsibilities[i][k] = 1.0 / K;
+                    }
+                }
+            }
+        }
+
+        function mStep() {
+            const n = data.length;
+            const K = numComponents;
+            
+            // Store previous parameters for change detection
+            emState.previousParams = JSON.parse(JSON.stringify(emState.params));
+            
+            for (let k = 0; k < K; k++) {
+                let Nk = 0;
+                let sum_x = 0;
+                let sum_x2 = 0;
+                
+                for (let i = 0; i < n; i++) {
+                    const resp = emState.responsibilities[i][k];
+                    Nk += resp;
+                    sum_x += resp * data[i];
+                    sum_x2 += resp * data[i] * data[i];
+                }
+                
+                if (Nk > 1e-6) {
+                    emState.params[k].pi = Nk / n;
+                    emState.params[k].mu = sum_x / Nk;
+                    emState.params[k].sigma2 = Math.max(0.01, (sum_x2 / Nk) - Math.pow(emState.params[k].mu, 2));
+                }
+                
+                // Update parameter history
+                emState.paramHistory.pi[k].push(emState.params[k].pi);
+                emState.paramHistory.mu[k].push(emState.params[k].mu);
+                emState.paramHistory.sigma2[k].push(emState.params[k].sigma2);
+            }
+        }
+
+        function runEMAlgorithm() {
+            initializeEM();
+            const maxIter = parseInt(document.getElementById('maxIterations').value);
+            const threshold = parseFloat(document.getElementById('threshold').value);
+            
+            document.getElementById('runBtn').disabled = true;
+            updateStatus('running', '🔄 Running EM Algorithm...');
+            
+            for (let iter = 0; iter < maxIter; iter++) {
+                stepEMInternal();
+                
+                if (emState.logLikelihoods.length > 1) {
+                    const improvement = emState.logLikelihoods[emState.logLikelihoods.length - 1] - 
+                                      emState.logLikelihoods[emState.logLikelihoods.length - 2];
+                    
+                    if (Math.abs(improvement) < threshold) {
+                        emState.converged = true;
+                        break;
+                    }
+                }
+            }
+            
+            updateAllVisualizations();
+            updateStatus(emState.converged ? 'converged' : 'max-iter', 
+                        emState.converged ? `✅ Converged after ${emState.iteration} iterations!` : 
+                                          `⚠️ Reached maximum iterations (${emState.iteration})`);
+            document.getElementById('runBtn').disabled = false;
+        }
+
+        function stepEM() {
+            if (!emState) {
+                initializeEM();
+            }
+            
+            stepEMInternal();
+            updateAllVisualizations();
+            
+            const threshold = parseFloat(document.getElementById('threshold').value);
+            if (emState.logLikelihoods.length > 1) {
+                const improvement = Math.abs(emState.logLikelihoods[emState.logLikelihoods.length - 1] - 
+                                           emState.logLikelihoods[emState.logLikelihoods.length - 2]);
+                if (improvement < threshold) {
+                    emState.converged = true;
+                    updateStatus('converged', `✅ Converged after ${emState.iteration} iterations!`);
+                }
+            }
+        }
+
+        function stepEMInternal() {
+            eStep();
+            mStep();
+            
+            const ll = logLikelihood(data, emState.params);
+            emState.logLikelihoods.push(ll);
+            emState.iteration++;
+            
+            const score = calculateScore(data, emState.params);
+            emState.scores.push(score);
+            
+            updateIterationInfo();
+            updateMathematicalAnalysis();
+        }
+
+        function resetEM() {
+            emState = null;
+            
+            // Reset all visualizations
+            charts.mainChart.data.datasets = charts.mainChart.data.datasets.slice(0, 2); // Keep only histogram and data points
+            charts.convergenceChart.data.datasets = [];
+            charts.parameterChart.data.datasets = [];
+            charts.confidenceChart.data.datasets = [];
+            
+            Object.values(charts).forEach(chart => chart.update('none'));
+            
+            document.getElementById('parameterCards').innerHTML = '';
+            
+            // Reset responsibility table with correct colspan for current components
+            const responsibilityColspan = numComponents + 3; // Data Point + Value + Components + Most Likely
+            document.getElementById('responsibilityBody').innerHTML = `<tr><td colspan="${responsibilityColspan}" style="text-align: center; padding: 20px; color: #64748b;">Run EM algorithm to see responsibility matrix</td></tr>`;
+            document.getElementById('mathContent').innerHTML = 'Run EM algorithm to see mathematical analysis';
+            
+            updateStatus('ready', '🔍 Algorithm Status: Ready');
+            updateIterationInfo();
+            
+            if (isAnimating) {
+                toggleAnimation();
+            }
+        }
+
+        function toggleAnimation() {
+            if (!isAnimating) {
+                if (!emState) {
+                    initializeEM();
+                }
+                startAnimation();
+            } else {
+                stopAnimation();
+            }
+        }
+
+        function startAnimation() {
+            isAnimating = true;
+            document.getElementById('animateBtn').innerHTML = '⏸️ Pause';
+            updateStatus('animating', '🎬 Animating EM Algorithm...');
+            
+            const maxIter = parseInt(document.getElementById('maxIterations').value);
+            const threshold = parseFloat(document.getElementById('threshold').value);
+            
+            animationInterval = setInterval(() => {
+                if (emState.iteration >= maxIter || emState.converged) {
+                    stopAnimation();
+                    updateStatus(emState.converged ? 'converged' : 'max-iter',
+                               emState.converged ? `✅ Converged after ${emState.iteration} iterations!` : 
+                                                 `⚠️ Reached maximum iterations (${emState.iteration})`);
+                    return;
+                }
+                
+                stepEMInternal();
+                updateAllVisualizations();
+                
+                if (emState.logLikelihoods.length > 1) {
+                    const improvement = Math.abs(emState.logLikelihoods[emState.logLikelihoods.length - 1] - 
+                                               emState.logLikelihoods[emState.logLikelihoods.length - 2]);
+                    if (improvement < threshold) {
+                        emState.converged = true;
+                    }
+                }
+            }, animationSpeed);
+        }
+
+        function stopAnimation() {
+            isAnimating = false;
+            document.getElementById('animateBtn').innerHTML = '🎬 Animate';
+            
+            if (animationInterval) {
+                clearInterval(animationInterval);
+                animationInterval = null;
+            }
+        }
+
+        function updateAnimationSpeed() {
+            const speed = document.getElementById('speedSlider').value;
+            animationSpeed = parseInt(speed);
+            document.getElementById('speedDisplay').innerHTML = (speed / 1000).toFixed(1) + 's';
+            
+            // Update total time estimate
+            const maxIter = parseInt(document.getElementById('maxIterations').value);
+            const totalSeconds = (speed * maxIter) / 1000;
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = Math.floor(totalSeconds % 60);
+            
+            let timeDisplay = '';
+            if (minutes > 0) {
+                timeDisplay = `~${minutes}m ${seconds}s`;
+            } else {
+                timeDisplay = `~${seconds}s`;
+            }
+            
+            document.getElementById('totalTimeDisplay').innerHTML = timeDisplay;
+            
+            if (isAnimating) {
+                stopAnimation();
+                startAnimation();
+            }
+        }
+
+        function updateAllVisualizations() {
+            updateMainVisualization();
+            updateConvergenceChart();
+            updateParameterEvolution();
+            updateConfidenceChart();
+            updateParameterCards();
+            updateResponsibilityHeatmap();
+        }
+
+        function updateMainVisualization() {
+            if (!emState) return;
+            
+            const dataMin = Math.min(...data);
+            const dataMax = Math.max(...data);
+            const range = dataMax - dataMin;
+            const padding = Math.max(range * 0.3, 1);
+            const min = dataMin - padding;
+            const max = dataMax + padding;
+            
+            const xValues = [];
+            const step = (max - min) / 200;
+            
+            for (let x = min; x <= max; x += step) {
+                xValues.push(x);
+            }
+            
+            // Rebuild datasets from scratch for consistency
+            const datasets = [];
+            
+            // 1. Create fresh histogram
+            const bins = Math.min(15, Math.max(8, Math.floor(data.length / 3)));
+            const binWidth = range / bins;
+            const histogram = Array(bins).fill(0);
+            
+            data.forEach(x => {
+                const binIndex = Math.min(Math.floor((x - dataMin) / binWidth), bins - 1);
+                histogram[binIndex]++;
+            });
+            
+            const histogramData = histogram.map((count, i) => ({
+                x: dataMin + (i + 0.5) * binWidth,
+                y: count / (data.length * binWidth)
+            }));
+            
+            const maxHistHeight = Math.max(...histogram.map(count => count / (data.length * binWidth)));
+            
+            datasets.push({
+                label: `Data Histogram (n=${data.length})`,
+                data: histogramData,
+                backgroundColor: 'rgba(148, 163, 184, 0.4)',
+                borderColor: 'rgba(148, 163, 184, 0.8)',
+                borderWidth: 1,
+                type: 'bar',
+                order: 5,
+                barPercentage: 0.85
+            });
+            
+            // 2. Add data points below histogram
+            datasets.push({
+                label: 'Data Points',
+                data: data.map(x => ({ x, y: -maxHistHeight * 0.12 })),
+                backgroundColor: 'rgba(30, 41, 59, 1)',
+                borderColor: 'rgba(255, 255, 255, 1)',
+                borderWidth: 2,
+                type: 'scatter',
+                pointRadius: 5,
+                pointHoverRadius: 8,
+                order: 1
+            });
+            
+            // 3. Component color scheme
+            const componentStyles = [
+                { color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.15)', name: 'Component 1' },
+                { color: '#10b981', bg: 'rgba(16, 185, 129, 0.15)', name: 'Component 2' },
+                { color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)', name: 'Component 3' }
+            ];
+            
+            // 4. Add individual component curves
+            for (let k = 0; k < numComponents; k++) {
+                const style = componentStyles[k];
+                const yValues = xValues.map(x => 
+                    emState.params[k].pi * gaussianPDF(x, emState.params[k].mu, emState.params[k].sigma2)
+                );
+                
+                datasets.push({
+                    label: `${style.name}: μ=${emState.params[k].mu.toFixed(2)}, σ²=${emState.params[k].sigma2.toFixed(2)}`,
+                    data: xValues.map((x, i) => ({ x, y: yValues[i] })),
+                    borderColor: style.color,
+                    backgroundColor: style.bg,
+                    borderDash: [5, 5],
+                    borderWidth: 2.5,
+                    fill: false,
+                    tension: 0.3,
+                    order: 4,
+                    pointRadius: 0,
+                    pointHoverRadius: 0
+                });
+            }
+            
+            // 5. Add mixture model (main result)
+            const mixtureValues = xValues.map(x => {
+                let sum = 0;
+                for (let k = 0; k < numComponents; k++) {
+                    sum += emState.params[k].pi * gaussianPDF(x, emState.params[k].mu, emState.params[k].sigma2);
+                }
+                return sum;
+            });
+            
+            datasets.push({
+                label: `🎯 GMM Fit (LL=${emState.logLikelihoods[emState.logLikelihoods.length-1].toFixed(2)})`,
+                data: xValues.map((x, i) => ({ x, y: mixtureValues[i] })),
+                borderColor: '#dc2626',
+                backgroundColor: 'rgba(220, 38, 38, 0.1)',
+                borderWidth: 4,
+                fill: false,
+                tension: 0.3,
+                order: 2,
+                pointRadius: 0,
+                pointHoverRadius: 0
+            });
+            
+            // Update chart
+            charts.mainChart.data.datasets = datasets;
+            
+            // Adjust y-axis to accommodate data points below
+            charts.mainChart.options.scales.y.min = -maxHistHeight * 0.2;
+            charts.mainChart.options.scales.y.beginAtZero = false;
+            
+            // Set proper y-axis maximum
+            const allYValues = [...mixtureValues, ...histogramData.map(p => p.y)];
+            if (allYValues.length > 0) {
+                const maxY = Math.max(...allYValues.filter(y => y > 0));
+                charts.mainChart.options.scales.y.max = maxY * 1.15;
+            }
+            
+            charts.mainChart.update('none');
+        }
+
+        function updateConvergenceChart() {
+            if (!emState || emState.logLikelihoods.length === 0) return;
+            
+            // Create explicit x,y data points with proper iteration numbers
+            const dataPoints = [];
+            for (let i = 0; i < emState.logLikelihoods.length; i++) {
+                dataPoints.push({
+                    x: i + 1,  // Iteration number starting from 1
+                    y: emState.logLikelihoods[i]  // Log-likelihood value
+                });
+            }
+            
+            charts.convergenceChart.data.datasets = [{
+                label: 'Log-Likelihood',
+                data: dataPoints,
+                borderColor: 'rgba(59, 130, 246, 1)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                fill: true,
+                tension: 0.1,
+                pointRadius: 4,
+                pointHoverRadius: 8,
+                pointBackgroundColor: 'rgba(59, 130, 246, 1)',
+                pointBorderColor: 'rgba(255, 255, 255, 1)',
+                pointBorderWidth: 2
+            }];
+            
+            // Update the chart scales to show proper range
+            if (dataPoints.length > 0) {
+                const maxX = Math.max(...dataPoints.map(p => p.x));
+                const minY = Math.min(...dataPoints.map(p => p.y));
+                const maxY = Math.max(...dataPoints.map(p => p.y));
+                
+                charts.convergenceChart.options.scales.x.max = maxX + 1;
+                charts.convergenceChart.options.scales.y.min = minY - Math.abs(minY) * 0.1;
+                charts.convergenceChart.options.scales.y.max = maxY + Math.abs(maxY) * 0.1;
+            }
+            
+            charts.convergenceChart.update('none');
+        }
+
+        function updateParameterEvolution() {
+            if (!emState) return;
+            
+            const datasets = [];
+            
+            // Create explicit iteration data points
+            for (let k = 0; k < numComponents; k++) {
+                const color = componentColors[k];
+                
+                // Mean evolution
+                const meanData = [];
+                for (let i = 0; i < emState.paramHistory.mu[k].length; i++) {
+                    meanData.push({
+                        x: i, // Iteration number
+                        y: emState.paramHistory.mu[k][i]
+                    });
+                }
+                
+                datasets.push({
+                    label: `μ${k+1} (mean)`,
+                    data: meanData,
+                    borderColor: color.border,
+                    backgroundColor: 'transparent',
+                    borderWidth: 2,
+                    tension: 0.1,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: color.border,
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2
+                });
+                
+                // Variance evolution
+                const varianceData = [];
+                for (let i = 0; i < emState.paramHistory.sigma2[k].length; i++) {
+                    varianceData.push({
+                        x: i,
+                        y: emState.paramHistory.sigma2[k][i]
+                    });
+                }
+                
+                datasets.push({
+                    label: `σ²${k+1} (variance)`,
+                    data: varianceData,
+                    borderColor: color.border,
+                    backgroundColor: 'transparent',
+                    borderDash: [4, 4],
+                    borderWidth: 2,
+                    tension: 0.1,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: color.border,
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 1
+                });
+                
+                // Weight evolution
+                const weightData = [];
+                for (let i = 0; i < emState.paramHistory.pi[k].length; i++) {
+                    weightData.push({
+                        x: i,
+                        y: emState.paramHistory.pi[k][i]
+                    });
+                }
+                
+                datasets.push({
+                    label: `π${k+1} (weight)`,
+                    data: weightData,
+                    borderColor: color.border,
+                    backgroundColor: 'transparent',
+                    borderDash: [8, 2, 2, 2],
+                    borderWidth: 2,
+                    tension: 0.1,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: color.border,
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 1
+                });
+            }
+            
+            charts.parameterChart.data.datasets = datasets;
+            
+            // Update the chart scales to show proper range
+            if (datasets.length > 0 && datasets[0].data.length > 0) {
+                const maxX = Math.max(...datasets.flatMap(d => d.data.map(p => p.x)));
+                const allYValues = datasets.flatMap(d => d.data.map(p => p.y));
+                const minY = Math.min(...allYValues);
+                const maxY = Math.max(...allYValues);
+                
+                charts.parameterChart.options.scales.x.max = maxX + 1;
+                charts.parameterChart.options.scales.y.min = Math.min(0, minY - Math.abs(minY) * 0.1);
+                charts.parameterChart.options.scales.y.max = maxY + Math.abs(maxY) * 0.1;
+            }
+            
+            charts.parameterChart.update('none');
+        }
+
+        function updateConfidenceChart() {
+            if (!emState || !emState.responsibilities.length) return;
+            
+            const datasets = [];
+            
+            for (let k = 0; k < numComponents; k++) {
+                const points = data.map((x, i) => ({
+                    x: x,
+                    y: emState.responsibilities[i][k]
+                }));
+                
+                datasets.push({
+                    label: `${componentColors[k].name} Confidence`,
+                    data: points,
+                    backgroundColor: componentColors[k].bg,
+                    borderColor: componentColors[k].border,
+                    pointRadius: 6,
+                    pointHoverRadius: 10
+                });
+            }
+            
+            charts.confidenceChart.data.datasets = datasets;
+            charts.confidenceChart.update('none');
+        }
+
+        function updateParameterCards() {
+            if (!emState) {
+                document.getElementById('parameterCards').innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            for (let k = 0; k < numComponents; k++) {
+                const params = emState.params[k];
+                const prevParams = emState.previousParams && emState.previousParams[k];
+                
+                const piChange = prevParams ? params.pi - prevParams.pi : 0;
+                const muChange = prevParams ? params.mu - prevParams.mu : 0;
+                const sigma2Change = prevParams ? params.sigma2 - prevParams.sigma2 : 0;
+                
+                html += `
+                    <div class="param-card" style="border-left-color: ${componentColors[k].border}">
+                        <div class="param-title">${componentColors[k].name}</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; text-align: center;">
+                            <div>
+                                <div style="font-size: 0.8em; color: #64748b; font-weight: 600;">WEIGHT</div>
+                                <div class="param-value">π = ${params.pi.toFixed(4)}</div>
+                                <div class="param-change ${piChange > 0 ? 'positive' : piChange < 0 ? 'negative' : 'neutral'}">
+                                    ${piChange > 0 ? '↗' : piChange < 0 ? '↘' : '→'} ${Math.abs(piChange).toFixed(4)}
+                                </div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.8em; color: #64748b; font-weight: 600;">MEAN</div>
+                                <div class="param-value">μ = ${params.mu.toFixed(4)}</div>
+                                <div class="param-change ${muChange > 0 ? 'positive' : muChange < 0 ? 'negative' : 'neutral'}">
+                                    ${muChange > 0 ? '↗' : muChange < 0 ? '↘' : '→'} ${Math.abs(muChange).toFixed(4)}
+                                </div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.8em; color: #64748b; font-weight: 600;">VARIANCE</div>
+                                <div class="param-value">σ² = ${params.sigma2.toFixed(4)}</div>
+                                <div class="param-change ${sigma2Change > 0 ? 'positive' : sigma2Change < 0 ? 'negative' : 'neutral'}">
+                                    ${sigma2Change > 0 ? '↗' : sigma2Change < 0 ? '↘' : '→'} ${Math.abs(sigma2Change).toFixed(4)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            document.getElementById('parameterCards').innerHTML = html;
+        }
+
+        function updateResponsibilityHeatmap() {
+            if (!emState || !emState.responsibilities.length) return;
+            
+            const tbody = document.getElementById('responsibilityBody');
+            let html = '';
+            
+            // Update table headers for current number of components
+            const thead = document.querySelector('#responsibilityTable thead tr');
+            let headerHtml = '<th>Data Point</th><th>Value</th>';
+            for (let k = 0; k < numComponents; k++) {
+                headerHtml += `<th>Component ${k+1}</th>`;
+            }
+            headerHtml += '<th>Most Likely</th>';
+            thead.innerHTML = headerHtml;
+            
+            // Define color schemes for components
+            const componentColorSchemes = [
+                { rgb: [59, 130, 246], name: 'Component 1' },   // Blue
+                { rgb: [239, 68, 68], name: 'Component 2' },    // Red  
+                { rgb: [16, 185, 129], name: 'Component 3' }    // Green
+            ];
+            
+            for (let i = 0; i < Math.min(data.length, 15); i++) {
+                // Check if responsibilities exist for this data point
+                if (!emState.responsibilities[i] || emState.responsibilities[i].length === 0) {
+                    continue;
+                }
+                
+                const maxResp = Math.max(...emState.responsibilities[i]);
+                const maxIdx = emState.responsibilities[i].indexOf(maxResp);
+                
+                html += `<tr>`;
+                html += `<td style="font-weight: 600;">#${i+1}</td>`;
+                html += `<td style="font-family: monospace; font-weight: 600;">${data[i].toFixed(2)}</td>`;
+                
+                for (let k = 0; k < numComponents; k++) {
+                    const resp = emState.responsibilities[i][k];
+                    
+                    // Handle undefined/null responsibilities
+                    if (resp === undefined || resp === null || isNaN(resp)) {
+                        html += `<td><div class="heatmap-cell" style="background-color: #f3f4f6; color: #6b7280;">N/A</div></td>`;
+                        continue;
+                    }
+                    
+                    // Use predefined color scheme
+                    const colorScheme = componentColorSchemes[k] || { rgb: [100, 100, 100] };
+                    const bgColor = `rgba(${colorScheme.rgb[0]}, ${colorScheme.rgb[1]}, ${colorScheme.rgb[2]}, ${resp})`;
+                    const textColor = resp > 0.5 ? 'white' : '#1e293b';
+                    
+                    html += `<td><div class="heatmap-cell" style="background-color: ${bgColor}; color: ${textColor}">${resp.toFixed(3)}</div></td>`;
+                }
+                
+                // Handle case where maxIdx might be invalid
+                const componentName = maxIdx >= 0 && maxIdx < componentColorSchemes.length ? 
+                                    componentColorSchemes[maxIdx].name : 
+                                    `Component ${maxIdx + 1}`;
+                const componentColor = maxIdx >= 0 && maxIdx < componentColorSchemes.length ? 
+                                     `rgb(${componentColorSchemes[maxIdx].rgb.join(',')})` : 
+                                     '#6b7280';
+                
+                html += `<td style="font-weight: 700; color: ${componentColor};">${componentName} (${maxResp.toFixed(3)})</td>`;
+                html += `</tr>`;
+            }
+            
+            if (data.length > 15) {
+                html += `<tr><td colspan="${numComponents + 3}" style="text-align: center; font-style: italic; color: #64748b;">... and ${data.length - 15} more data points</td></tr>`;
+            }
+            
+            tbody.innerHTML = html;
+        }
+
+        function updateIterationInfo() {
+            const info = document.getElementById('iterationInfo');
+            if (!emState) {
+                info.innerHTML = 'Ready to start EM algorithm';
+                return;
+            }
+            
+            const currentLL = emState.logLikelihoods.length > 0 ? 
+                            emState.logLikelihoods[emState.logLikelihoods.length - 1] : 0;
+            
+            info.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Iteration: <strong>${emState.iteration}</strong></span>
+                    <span>Log-Likelihood: <strong>${currentLL.toFixed(6)}</strong></span>
+                    <span>Status: <strong>${emState.converged ? 'Converged' : 'Running'}</strong></span>
+                </div>
+            `;
+        }
+
+        function updateStatus(status, message) {
+            const statusElement = document.getElementById('convergenceStatus');
+            statusElement.className = `convergence-indicator ${status}`;
+            statusElement.innerHTML = message;
+        }
+
+        function calculateHessian(data, params) {
+            const n = data.length;
+            const K = params.length;
+            let hessian = { mu: [], sigma2: [] };
+            
+            for (let k = 0; k < K; k++) {
+                hessian.mu[k] = 0;
+                hessian.sigma2[k] = 0;
+                
+                for (let i = 0; i < n; i++) {
+                    const x = data[i];
+                    let denominator = 0;
+                    for (let j = 0; j < K; j++) {
+                        denominator += params[j].pi * gaussianPDF(x, params[j].mu, params[j].sigma2);
+                    }
+                    
+                    const responsibility = (params[k].pi * gaussianPDF(x, params[k].mu, params[k].sigma2)) / Math.max(denominator, 1e-10);
+                    
+                    // Second derivatives (Hessian diagonal elements)
+                    hessian.mu[k] -= responsibility / params[k].sigma2;
+                    hessian.sigma2[k] -= responsibility * (0.5 / Math.pow(params[k].sigma2, 2) - 
+                                                         Math.pow(x - params[k].mu, 2) / Math.pow(params[k].sigma2, 3));
+                }
+            }
+            
+            return hessian;
+        }
+
+        function calculateFisherInformation(data, params) {
+            const n = data.length;
+            const K = params.length;
+            let fisher = { mu: [], sigma2: [] };
+            
+            for (let k = 0; k < K; k++) {
+                fisher.mu[k] = 0;
+                fisher.sigma2[k] = 0;
+                
+                for (let i = 0; i < n; i++) {
+                    const x = data[i];
+                    let denominator = 0;
+                    for (let j = 0; j < K; j++) {
+                        denominator += params[j].pi * gaussianPDF(x, params[j].mu, params[j].sigma2);
+                    }
+                    
+                    const responsibility = (params[k].pi * gaussianPDF(x, params[k].mu, params[k].sigma2)) / Math.max(denominator, 1e-10);
+                    
+                    // Fisher information matrix diagonal elements
+                    fisher.mu[k] += responsibility / params[k].sigma2;
+                    fisher.sigma2[k] += responsibility / (2 * Math.pow(params[k].sigma2, 2));
+                }
+            }
+            
+            return fisher;
+        }
+
+        function updateMathematicalAnalysis() {
+            if (!emState || emState.scores.length === 0) return;
+            
+            const currentScore = emState.scores[emState.scores.length - 1];
+            const currentLL = emState.logLikelihoods[emState.logLikelihoods.length - 1];
+            const currentHessian = calculateHessian(data, emState.params);
+            const currentFisher = calculateFisherInformation(data, emState.params);
+            
+            let html = `
+                <div><strong>📊 Iteration ${emState.iteration} Mathematical Analysis:</strong></div>
+                <br>
+                <div><strong>🎯 Log-Likelihood:</strong> ${currentLL.toFixed(8)}</div>
+                <br>
+                <div><strong>📈 Score Functions (First Derivatives - Gradients):</strong></div>
+            `;
+            
+            for (let k = 0; k < numComponents; k++) {
+                html += `
+                    <div style="margin: 10px 0; padding: 12px; background: rgba(59, 130, 246, 0.1); border-radius: 6px; border-left: 4px solid #3b82f6;">
+                        <strong>Component ${k+1} Score:</strong><br>
+                        ∂ℓ/∂μ${k+1} = <span style="color: #3b82f6; font-weight: bold;">${currentScore.mu[k].toFixed(6)}</span><br>
+                        ∂ℓ/∂σ²${k+1} = <span style="color: #3b82f6; font-weight: bold;">${currentScore.sigma2[k].toFixed(6)}</span>
+                    </div>
+                `;
+            }
+            
+            html += `<br><div><strong>📉 Hessian Matrix (Second Derivatives):</strong></div>`;
+            
+            for (let k = 0; k < numComponents; k++) {
+                html += `
+                    <div style="margin: 10px 0; padding: 12px; background: rgba(239, 68, 68, 0.1); border-radius: 6px; border-left: 4px solid #ef4444;">
+                        <strong>Component ${k+1} Hessian:</strong><br>
+                        ∂²ℓ/∂μ²${k+1} = <span style="color: #ef4444; font-weight: bold;">${currentHessian.mu[k].toFixed(6)}</span><br>
+                        ∂²ℓ/∂σ²²${k+1} = <span style="color: #ef4444; font-weight: bold;">${currentHessian.sigma2[k].toFixed(6)}</span>
+                    </div>
+                `;
+            }
+            
+            html += `<br><div><strong>🔍 Fisher Information Matrix:</strong></div>`;
+            
+            for (let k = 0; k < numComponents; k++) {
+                const stdErrorMu = Math.sqrt(1 / Math.max(currentFisher.mu[k], 1e-10));
+                const stdErrorSigma2 = Math.sqrt(1 / Math.max(currentFisher.sigma2[k], 1e-10));
+                
+                html += `
+                    <div style="margin: 10px 0; padding: 12px; background: rgba(16, 185, 129, 0.1); border-radius: 6px; border-left: 4px solid #10b981;">
+                        <strong>Component ${k+1} Fisher Info:</strong><br>
+                        I(μ${k+1}) = <span style="color: #10b981; font-weight: bold;">${currentFisher.mu[k].toFixed(6)}</span><br>
+                        I(σ²${k+1}) = <span style="color: #10b981; font-weight: bold;">${currentFisher.sigma2[k].toFixed(6)}</span><br>
+                        <div style="font-size: 0.85em; margin-top: 5px; color: #059669;">
+                            SE(μ${k+1}) ≈ ${stdErrorMu.toFixed(4)} | SE(σ²${k+1}) ≈ ${stdErrorSigma2.toFixed(4)}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            html += `
+                <br>
+                <div style="background: linear-gradient(135deg, #1e293b, #334155); color: #e2e8f0; padding: 15px; border-radius: 8px; border-left: 4px solid #0ea5e9;">
+                    <div><strong>💡 Mathematical Interpretation:</strong></div>
+                    <div style="font-size: 0.9em; line-height: 1.5; margin-top: 8px;">
+                        <strong>Score (∂ℓ/∂θ):</strong> Direction of steepest likelihood increase<br>
+                        • Score ≈ 0 → Optimal parameters found<br>
+                        • Large |score| → Parameters need adjustment<br><br>
+                        
+                        <strong>Hessian (∂²ℓ/∂θ²):</strong> Curvature of likelihood surface<br>
+                        • Negative values → Confirmed maximum (good!)<br>
+                        • Large |Hessian| → Sharp peak, well-defined optimum<br><br>
+                        
+                        <strong>Fisher Info (I(θ)):</strong> Expected information about parameters<br>
+                        • High Fisher Info → Precise parameter estimates<br>
+                        • Standard Error ≈ 1/√Fisher → Uncertainty measure<br><br>
+                        
+                        <strong>Convergence:</strong> Score→0, Hessian stabilizes, Fisher→constant
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mathContent').innerHTML = html;
+        }
+
+        // Initialize everything when page loads
+        window.addEventListener('load', function() {
+            initializeCharts();
+            parseData();
+            updateAnimationSpeed(); // Initialize the time display
+        });
+    </script>
+</body>
+</html>

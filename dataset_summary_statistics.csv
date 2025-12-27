@@ -1,0 +1,5 @@
+Dataset,Rows,Columns,Numerical Features,Categorical Features,Missing Value Columns,Memory (MB)
+Healthcare Diabetes,"101,766",50,13,37,2,220.2
+Bank Marketing,"41,188",21,10,11,0,30.3
+Online Retail,"541,909",8,3,5,2,195.9
+Credit Card Default,"30,000",25,25,0,0,5.7
